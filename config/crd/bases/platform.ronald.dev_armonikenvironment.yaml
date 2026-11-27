@@ -1,0 +1,331 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: armonikenvironments.platform.ronald.dev
+spec:
+  conversion:
+    strategy: None
+  group: platform.ronald.dev
+  names:
+    categories:
+    - composite
+    kind: ArmoniKEnvironment
+    listKind: ArmoniKEnvironmentList
+    plural: armonikenvironments
+    singular: armonikenvironment
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=='Synced')].status
+      name: SYNCED
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: READY
+      type: string
+    - jsonPath: .spec.crossplane.compositionRef.name
+      name: COMPOSITION
+      type: string
+    - jsonPath: .spec.crossplane.compositionRevisionRef.name
+      name: COMPOSITIONREVISION
+      priority: 1
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: AGE
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            properties:
+              name:
+                maxLength: 63
+                type: string
+            type: object
+          spec:
+            properties:
+              crossplane:
+                description: Configures how Crossplane will reconcile this composite
+                  resource
+                properties:
+                  compositionRef:
+                    properties:
+                      name:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  compositionRevisionRef:
+                    properties:
+                      name:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  compositionRevisionSelector:
+                    properties:
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    required:
+                    - matchLabels
+                    type: object
+                  compositionSelector:
+                    properties:
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    required:
+                    - matchLabels
+                    type: object
+                  compositionUpdatePolicy:
+                    default: Automatic
+                    enum:
+                    - Automatic
+                    - Manual
+                    type: string
+                  resourceRefs:
+                    items:
+                      properties:
+                        apiVersion:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        namespace:
+                          type: string
+                      required:
+                      - apiVersion
+                      - kind
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                type: object
+              customerId:
+                description: ArmoniK Central customer identifier owning this environment.
+                format: uuid
+                type: string
+              provider:
+                enum:
+                - local
+                - aws
+                type: string
+              target:
+                properties:
+                  cloudAccessRef:
+                    description: Logical reference to a cloud access configuration
+                      managed by the platform.
+                    properties:
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  region:
+                    type: string
+                  source:
+                    enum:
+                    - Provisioned
+                    - Existing
+                    type: string
+                type: object
+              tenantId:
+                description: ArmoniK Central tenant identifier owning this environment.
+                format: uuid
+                type: string
+              hosting:
+                properties:
+                  mode:
+                    type: string
+                  customerId:
+                    format: uuid
+                    type: string
+                  managedBy:
+                    type: string
+                type: object
+
+              service:
+                properties:
+                  computeProfile:
+                    type: string
+                  lifecycle:
+                    properties:
+                      type:
+                        type: string
+                      lifetime:
+                        type: string
+                    type: object
+                  terms:
+                    properties:
+                      accepted:
+                        type: boolean
+                      version:
+                        type: string
+                    type: object
+                type: object
+            required:
+            - customerId
+            - tenantId
+            - provider
+            type: object
+            x-kubernetes-validations:
+            - rule: "self.provider != 'aws' || has(self.target)"
+              message: "target is required when provider is aws"
+
+            - rule: "self.provider != 'aws' || !has(self.target) || has(self.target.source)"
+              message: "target.source is required when provider is aws"
+
+            - rule: "self.provider != 'aws' || !has(self.target) || !has(self.target.source) || self.target.source != 'Provisioned' || has(self.target.region)"
+              message: "target.region is required when target.source is Provisioned"
+
+            - rule: "self.provider != 'aws' || !has(self.target) || !has(self.target.source) || self.target.source != 'Provisioned' || has(self.target.cloudAccessRef)"
+              message: "target.cloudAccessRef is required when target.source is Provisioned"
+
+            - rule: "self.provider != 'aws' || !has(self.target) || !has(self.target.source) || self.target.source != 'Existing'"
+              message: "target.source Existing is not supported yet"
+          status:
+            properties:
+              conditions:
+                description: Conditions of the resource.
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              deployments:
+                properties:
+                  count:
+                    minimum: 0
+                    type: integer
+                  names:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              infrastructure:
+                properties:
+                  progress:
+                    maximum: 100
+                    minimum: 0
+                    type: integer
+                  readyResources:
+                    minimum: 0
+                    type: integer
+                  resources:
+                    items:
+                      properties:
+                        kind:
+                          type: string
+                        message:
+                          type: string
+                        name:
+                          type: string
+                        reason:
+                          type: string
+                        state:
+                          enum:
+                          - Waiting
+                          - Provisioning
+                          - Ready
+                          - Error
+                          type: string
+                      required:
+                      - name
+                      - kind
+                      - state
+                      type: object
+                    type: array
+                  totalResources:
+                    minimum: 0
+                    type: integer
+                  vpcId:
+                    type: string
+                type: object
+              platform:
+                properties:
+                  kubernetes:
+                    properties:
+                      certificateAuthorityData:
+                        type: string
+                      clusterName:
+                        type: string
+                      connectivity:
+                        properties:
+                          lastCheckedAt:
+                            format: date-time
+                            type: string
+                          reason:
+                            type: string
+                          state:
+                            enum:
+                            - Ready
+                            - NotReady
+                            - Unknown
+                            type: string
+                        type: object
+                      endpoint:
+                        type: string
+                      helm:
+                        properties:
+                          providerConfigRef:
+                            properties:
+                              name:
+                                type: string
+                            required:
+                            - name
+                            type: object
+                        type: object
+                      state:
+                        enum:
+                        - Ready
+                        - NotReady
+                        - Unknown
+                        type: string
+                      version:
+                        type: string
+                    type: object
+                type: object
+              platformServiceBindingsRef:
+                properties:
+                  name:
+                    type: string
+                required:
+                - name
+                type: object
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

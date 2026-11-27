@@ -1,0 +1,9 @@
+apiVersion: platform.ronald.dev/v1alpha1
+kind: InfrastructureObservation
+metadata:
+  name: example-infrastructure-observation
+spec:
+  environmentRef:
+    name: example-environment
+  requirementsRef:
+    name: armonik-environment-infrastructure

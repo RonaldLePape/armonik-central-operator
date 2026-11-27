@@ -1,0 +1,123 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: armonikgitopssynchronizers.platform.ronald.dev
+spec:
+  group: platform.ronald.dev
+  names:
+    kind: ArmoniKGitopsSynchronizer
+    listKind: ArmoniKGitopsSynchronizerList
+    plural: armonikgitopssynchronizers
+    shortNames:
+    - ags
+    singular: armonikgitopssynchronizer
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.application
+      name: Application
+      type: string
+    - jsonPath: .spec.requestedRevision
+      name: Requested
+      type: string
+    - jsonPath: .status.observedRevision
+      name: Observed
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          ArmoniKGitopsSynchronizer represents the GitOps synchronization intent
+          for an Argo CD Application.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ArmoniKGitopsSynchronizerSpec defines the desired state of
+              ArmoniKGitopsSynchronizer.
+            properties:
+              application:
+                description: Application is the Argo CD Application to synchronize.
+                minLength: 1
+                type: string
+              requestId:
+                description: |-
+                  RequestID identifies the platform request that triggered the
+                  synchronization.
+                type: string
+              requestedRevision:
+                description: |-
+                  RequestedRevision is the Git revision that must be synchronized.
+                  It will normally contain the merge commit SHA produced by the
+                  GitOps workflow.
+                minLength: 1
+                type: string
+            required:
+            - application
+            - requestedRevision
+            type: object
+          status:
+            description: |-
+              ArmoniKGitopsSynchronizerStatus defines the observed state of
+              ArmoniKGitopsSynchronizer.
+            properties:
+              lastAttemptedRevision:
+                description: |-
+                  LastAttemptedRevision is the Git revision used by the latest
+                  synchronization attempt.
+                type: string
+              lastSyncTime:
+                description: LastSyncTime is the time of the latest successful synchronization.
+                format: date-time
+                type: string
+              message:
+                description: |-
+                  Message contains a human-readable summary of the latest
+                  synchronization result.
+                type: string
+              observedRevision:
+                description: ObservedRevision is the last Git revision successfully
+                  synchronized.
+                type: string
+              phase:
+                description: Phase summarizes the current synchronization lifecycle.
+                enum:
+                - Idle
+                - Synchronizing
+                - Synced
+                - Failed
+                type: string
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

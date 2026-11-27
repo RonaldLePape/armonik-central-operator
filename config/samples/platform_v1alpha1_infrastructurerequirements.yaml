@@ -1,0 +1,9 @@
+apiVersion: platform.ronald.dev/v1alpha1
+kind: InfrastructureRequirements
+metadata:
+  name: armonik-environment-infrastructure
+spec:
+  requirements:
+    - requirementName: clusterSecurityGroup
+      resourceType: SecurityGroup
+      role: ClusterSecurityGroup

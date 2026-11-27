@@ -1,0 +1,312 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: armonikdeployments.platform.ronald.dev
+spec:
+  conversion:
+    strategy: None
+  group: platform.ronald.dev
+  names:
+    categories:
+    - composite
+    kind: ArmoniKDeployment
+    listKind: ArmoniKDeploymentList
+    plural: armonikdeployments
+    singular: armonikdeployment
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=='Synced')].status
+      name: SYNCED
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: READY
+      type: string
+    - jsonPath: .spec.crossplane.compositionRef.name
+      name: COMPOSITION
+      type: string
+    - jsonPath: .spec.crossplane.compositionRevisionRef.name
+      name: COMPOSITIONREVISION
+      priority: 1
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: AGE
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            properties:
+              name:
+                maxLength: 63
+                type: string
+            type: object
+          spec:
+            properties:
+              crossplane:
+                description: Configures how Crossplane will reconcile this composite resource
+                properties:
+                  compositionRef:
+                    properties:
+                      name:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  compositionRevisionRef:
+                    properties:
+                      name:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  compositionRevisionSelector:
+                    properties:
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    required:
+                    - matchLabels
+                    type: object
+                  compositionSelector:
+                    properties:
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    required:
+                    - matchLabels
+                    type: object
+                  compositionUpdatePolicy:
+                    default: Automatic
+                    enum:
+                    - Automatic
+                    - Manual
+                    type: string
+                  resourceRefs:
+                    items:
+                      properties:
+                        apiVersion:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        namespace:
+                          type: string
+                      required:
+                      - apiVersion
+                      - kind
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                type: object
+              environmentRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              version:
+                description: Version used for both the ArmoniK application and its operators.
+                minLength: 1
+                type: string
+              partitions:
+                additionalProperties:
+                  type: object
+                minProperties: 1
+                type: object
+              platformServices:
+                properties:
+                  autoscaling:
+                    properties:
+                      sharingMode:
+                        enum:
+                        - Embedded
+                        - Platform
+                        type: string
+                    required:
+                    - sharingMode
+                    type: object
+                  certificateManagement:
+                    properties:
+                      sharingMode:
+                        enum:
+                        - Embedded
+                        - Platform
+                        type: string
+                    required:
+                    - sharingMode
+                    type: object
+                  database:
+                    properties:
+                      sharingMode:
+                        enum:
+                        - Embedded
+                        - Platform
+                        type: string
+                    required:
+                    - sharingMode
+                    type: object
+                  observability:
+                    properties:
+                      sharingMode:
+                        enum:
+                        - Embedded
+                        - Platform
+                        type: string
+                    required:
+                    - sharingMode
+                    type: object
+                  secretsManagement:
+                    properties:
+                      sharingMode:
+                        enum:
+                        - Embedded
+                        - Platform
+                        type: string
+                    required:
+                    - sharingMode
+                    type: object
+                type: object
+            required:
+            - environmentRef
+            - version
+            - partitions
+            type: object
+          status:
+            properties:
+              access:
+                properties:
+                  endpoint:
+                    type: string
+                type: object
+              armonik:
+                properties:
+                  version:
+                    type: string
+                type: object
+              capabilities:
+                properties:
+                  objectStorage:
+                    properties:
+                      realization:
+                        type: string
+                      state:
+                        enum: [Ready, NotReady, Unknown]
+                        type: string
+                    type: object
+                  queue:
+                    properties:
+                      realization:
+                        type: string
+                      state:
+                        enum: [Ready, NotReady, Unknown]
+                        type: string
+                    type: object
+                  tableStorage:
+                    properties:
+                      realization:
+                        type: string
+                      state:
+                        enum: [Ready, NotReady, Unknown]
+                        type: string
+                    type: object
+                type: object
+              computePlanes:
+                additionalProperties:
+                  properties:
+                    autoscaling:
+                      properties:
+                        enabled:
+                          type: boolean
+                      type: object
+                    namespace:
+                      type: string
+                    partitions:
+                      items:
+                        type: string
+                      type: array
+                    replicas:
+                      properties:
+                        current:
+                          minimum: 0
+                          type: integer
+                        ready:
+                          minimum: 0
+                          type: integer
+                      type: object
+                    state:
+                      enum: [Ready, NotReady, Unknown]
+                      type: string
+                  type: object
+                type: object
+              conditions:
+                description: Conditions of the resource.
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              controlPlane:
+                properties:
+                  namespace:
+                    type: string
+                  state:
+                    enum: [Ready, NotReady, Unknown]
+                    type: string
+                type: object
+              deployment:
+                properties:
+                  chart:
+                    properties:
+                      name:
+                        type: string
+                      version:
+                        type: string
+                    type: object
+                type: object
+              environment:
+                properties:
+                  name:
+                    type: string
+                  ready:
+                    type: boolean
+                type: object
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,111 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: runtimerequirements.platform.ronald.dev
+spec:
+  group: platform.ronald.dev
+  names:
+    kind: RuntimeRequirements
+    listKind: RuntimeRequirementsList
+    plural: runtimerequirements
+    shortNames:
+    - rrq
+    singular: runtimerequirements
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: RuntimeRequirements defines a reusable set of runtime resource
+          selectors.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              RuntimeRequirementsSpec defines a reusable recipe describing which
+              Kubernetes resources must be observed in a target runtime cluster.
+            properties:
+              requirements:
+                items:
+                  description: |-
+                    RuntimeRequirement describes one class of Kubernetes resources to observe
+                    in a target runtime cluster.
+                  properties:
+                    apiVersion:
+                      description: APIVersion is the Kubernetes API version of the
+                        resource.
+                      minLength: 1
+                      type: string
+                    kind:
+                      description: Kind is the Kubernetes kind of the resource.
+                      minLength: 1
+                      type: string
+                    match:
+                      description: |-
+                        RuntimeRequirementMatch describes how a Kubernetes resource is selected.
+                        Exactly one of Name or Labels must be specified.
+                      properties:
+                        labels:
+                          additionalProperties:
+                            type: string
+                          description: |-
+                            Labels selects all resources matching these labels.
+                            An empty map selects all resources of the requested kind in the namespace.
+                          type: object
+                        name:
+                          description: Name selects exactly one resource by name.
+                          type: string
+                      type: object
+                      x-kubernetes-validations:
+                      - message: exactly one of name or labels must be specified
+                        rule: (has(self.name) && !has(self.labels)) || (!has(self.name)
+                          && has(self.labels))
+                    namespace:
+                      description: |-
+                        Namespace is the namespace in the target cluster.
+                        It may contain supported parameter substitutions.
+                      type: string
+                    requirementName:
+                      description: |-
+                        RequirementName is the stable key under which resolved resources are
+                        published in RuntimeObservation.status.resources.
+                      minLength: 1
+                      type: string
+                  required:
+                  - apiVersion
+                  - kind
+                  - match
+                  - requirementName
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - requirementName
+                x-kubernetes-list-type: map
+            required:
+            - requirements
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true

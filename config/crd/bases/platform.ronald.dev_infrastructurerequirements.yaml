@@ -1,0 +1,93 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: infrastructurerequirements.platform.ronald.dev
+spec:
+  group: platform.ronald.dev
+  names:
+    kind: InfrastructureRequirements
+    listKind: InfrastructureRequirementsList
+    plural: infrastructurerequirements
+    shortNames:
+    - irq
+    singular: infrastructurerequirements
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          InfrastructureRequirements defines a reusable, cloud-agnostic set of
+          infrastructure resource requirements.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              InfrastructureRequirementsSpec defines a reusable recipe describing which
+              infrastructure resources must be observed for an environment.
+            properties:
+              requirements:
+                items:
+                  description: |-
+                    InfrastructureRequirement describes one class of infrastructure resources
+                    to observe for an environment.
+
+                    ResourceType and Role express platform intent rather than provider-specific
+                    implementation details. A provider-specific resolver is responsible for
+                    translating them to the underlying cloud API.
+                  properties:
+                    requirementName:
+                      description: |-
+                        RequirementName is the stable key under which resolved resources are
+                        published in InfrastructureObservation.status.resources.
+                      minLength: 1
+                      type: string
+                    resourceType:
+                      description: |-
+                        ResourceType identifies the generic infrastructure resource class to
+                        observe, for example SecurityGroup, NetworkInterface or LoadBalancer.
+                      minLength: 1
+                      type: string
+                    role:
+                      description: |-
+                        Role describes the functional role of the resource in the environment,
+                        for example ClusterSecurityGroup or ClusterWorkloadNetwork.
+                      minLength: 1
+                      type: string
+                  required:
+                  - requirementName
+                  - resourceType
+                  - role
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - requirementName
+                x-kubernetes-list-type: map
+            required:
+            - requirements
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
